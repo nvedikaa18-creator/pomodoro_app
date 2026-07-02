@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pomodoro Timer</title>
+
+<style>
+    * {
+        box-sizing: border-box;
+    }
+
+    body {
+        font-family: 'Segoe UI', system-ui, sans-serif;
+        background: #FBF4ED;
+        color: #4A3F35;
+        margin: 0;
+        padding: 60px 20px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+    }
+
+    /* ---------- TIMER CARD ---------- */
+
+    .timer-card {
+        background: #FFFFFF;
+        border-radius: 28px;
+        padding: 48px 60px;
+        box-shadow: 0 8px 24px rgba(217, 119, 87, 0.12);
+        text-align: center;
+        margin-bottom: 32px;
+        width: 100%;
+        max-width: 420px;
+    }
+
+    .timer-label {
+        font-size: 13px;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        color: #C99A7E;
+        font-weight: 600;
+        margin-bottom: 8px;
+    }
+
+    #timer {
+        font-size: 72px;
+        font-weight: 700;
+        color: #D97757;
+        margin: 0 0 28px 0;
+        font-variant-numeric: tabular-nums; /* keeps digits same width, no jitter */
+        transition: opacity 0.3s ease;
+    }
+
+    /* Soft glow pulse while running */
+    #timer.running {
+        animation: glow 2s ease-in-out infinite;
+    }
+
+    @keyframes glow {
+        0%, 100% { text-shadow: 0 0 0px rgba(217, 119, 87, 0); }
+        50% { text-shadow: 0 0 20px rgba(217, 119, 87, 0.35); }
+    }
+
+    .controls {
+        display: flex;
+        justify-content: center;
+        gap: 10px;
+    }
+
+    button {
+        font-family: inherit;
+        font-size: 14px;
+        font-weight: 600;
+        padding: 12px 24px;
+        border-radius: 999px;
+        border: none;
+        cursor: pointer;
+        transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    button:active {
+        transform: scale(0.96);
+    }
+
+    #startBtn {
+        background: #D97757;
+        color: white;
+        box-shadow: 0 4px 12px rgba(217, 119, 87, 0.35);
+    }
+
+    #startBtn:hover {
+        box-shadow: 0 6px 16px rgba(217, 119, 87, 0.45);
+    }
+
+    #pauseBtn, #resetBtn {
+        background: #F4E9DD;
+        color: #8A6F5C;
+    }
+
+    #pauseBtn:hover, #resetBtn:hover {
+        background: #EDDCC8;
+    }
+
+    /* ---------- TASKS CARD ---------- */
+
+    .tasks-card {
+        background: #FFFFFF;
+        border-radius: 28px;
+        padding: 36px;
+        box-shadow: 0 8px 24px rgba(217, 119, 87, 0.08);
+        width: 100%;
+        max-width: 420px;
+    }
+
+    .tasks-card h2 {
+        margin: 0 0 4px 0;
+        font-size: 20px;
+        color: #4A3F35;
+    }
+
+    .tasks-hint {
+        color: #B5A698;
+        font-size: 13px;
+        margin: 0 0 20px 0;
+    }
+
+    .input-row {
+        display: flex;
+        gap: 8px;
+        margin-bottom: 24px;
+    }
+
+    input[type="text"] {
+        flex: 1;
+        font-family: inherit;
+        font-size: 14px;
+        padding: 12px 16px;
+        border-radius: 14px;
+        border: 1.5px solid #F0E4D6;
+        background: #FFFCF8;
+        outline: none;
+        transition: border-color 0.2s ease;
+    }
+
+    input[type="text"]:focus {
+        border-color: #D97757;
+    }
+
+    #addTaskBtn {
+        background: #4A3F35;
+        color: white;
+        padding: 12px 20px;
+    }
+
+    #addTaskBtn:hover {
+        background: #3A312A;
+    }
+
+    ul {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+    }
+
+    li {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 14px 16px;
+        border-radius: 16px;
+        margin-bottom: 10px;
+        background: #FBF6F0;
+        border-left: 4px solid transparent;
+        cursor: pointer;
+        transition: background 0.2s ease, border-color 0.2s ease;
+    }
+
+    li:hover {
+        background: #F6EDE3;
+    }
+
+    li.active-task {
+        background: #FFF2E9;
+        border-left: 4px solid #D97757;
+    }
+
+    .task-left {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-width: 0; /* allows text truncation to work inside flex */
+    }
+
+    input[type="checkbox"] {
+        width: 18px;
+        height: 18px;
+        accent-color: #D97757;
+        cursor: pointer;
+        flex-shrink: 0;
+    }
+
+    .task-text {
+        font-size: 14px;
+        color: #4A3F35;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .completed {
+        text-decoration: line-through;
+        color: #B5A698;
+    }
+
+    .time-label {
+        color: #C9A98B;
+        font-size: 12px;
+        font-weight: 600;
+        white-space: nowrap;
+        margin-left: 4px;
+    }
+
+    .delete-btn {
+        background: transparent;
+        color: #D9B8A8;
+        border: none;
+        font-size: 16px;
+        padding: 4px 8px;
+        border-radius: 50%;
+        flex-shrink: 0;
+    }
+
+    .delete-btn:hover {
+        background: #FBE4DA;
+        color: #C2604A;
+    }
+
+    /* Empty state */
+    .empty-state {
+        text-align: center;
+        color: #C9B8A8;
+        font-size: 13px;
+        padding: 20px 0;
+    }
+</style>
+
+</head>
+<body>
+
+<div class="timer-card">
+    <div class="timer-label">Focus session</div>
+    <h1 id="timer">25:00</h1>
+    <div class="controls">
+        <button id="startBtn">Start</button>
+        <button id="pauseBtn">Pause</button>
+        <button id="resetBtn">Reset</button>
+    </div>
+</div>
+
+<div class="tasks-card">
+    <h2>Tasks</h2>
+    <p class="tasks-hint">Click a task to make it active — time logs while the timer runs.</p>
+
+    <div class="input-row">
+        <input type="text" id="taskInput" placeholder="What are you working on?">
+        <button id="addTaskBtn">Add</button>
+    </div>
+
+    <ul id="taskList"></ul>
+</div>
+
+<div style="width:100%; max-width:420px; text-align:right; margin-bottom:12px;">
+    <span style="font-size:13px; color:#B5A698; margin-right:10px;">
+        👋 <span id="userEmail"></span>
+    </span>
+    <button onclick="logout()" style="background:#F4E9DD; color:#8A6F5C; border:none; padding:8px 16px; border-radius:99px; font-size:13px; cursor:pointer;">
+        Logout
+    </button>
+</div>
+
+<script>
+
+// ---------------- TIMER ----------------
+
+// Check if user is logged in
+const token = localStorage.getItem('token')
+const userEmail = localStorage.getItem('email')
+
+if (!token) {
+    window.location.href = 'login.html'
+}
+
+
+const timerDisplay = document.getElementById("timer");
+const START_TIME = 25 * 60;
+let timeLeft = START_TIME;
+let timerInterval = null;
+
+function logout() {
+    localStorage.removeItem('token')
+    localStorage.removeItem('email')
+    window.location.href = 'login.html'
+}
+
+// Show email in header
+document.getElementById('userEmail').textContent = userEmail
+
+function updateDisplay() {
+    const minutes = Math.floor(timeLeft / 60);
+    const seconds = timeLeft % 60;
+    timerDisplay.textContent =
+        String(minutes).padStart(2, "0") + ":" + String(seconds).padStart(2, "0");
+}
+
+function startTimer() {
+    if (timerInterval) return;
+
+    timerDisplay.classList.add("running"); // turns on the glow pulse
+
+    timerInterval = setInterval(() => {
+        if (timeLeft > 0) {
+            timeLeft--;
+            updateDisplay();
+
+            if (activeTaskId !== null) {
+                const activeTask = tasks.find(t => t.id === activeTaskId);
+                if (activeTask) {
+                    activeTask.timeSpent++;
+renderTasks();
+
+// Save time to database every 5 seconds
+if (activeTask.timeSpent % 5 === 0) {
+    fetch(`http://localhost:3000/tasks/${activeTask.id}`, {
+        method: 'PATCH',
+        headers: {
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer ' + token  // ← added
+        },
+        body: JSON.stringify({
+            completed: activeTask.completed,
+            time_spent: activeTask.timeSpent
+        })
+    })
+}
+                }
+            }
+
+        } else {
+            clearInterval(timerInterval);
+            timerInterval = null;
+            timerDisplay.classList.remove("running");
+            alert("Time's up!");
+        }
+    }, 1000);
+}
+
+function pauseTimer() {
+    clearInterval(timerInterval);
+    timerInterval = null;
+    timerDisplay.classList.remove("running");
+}
+
+function resetTimer() {
+    clearInterval(timerInterval);
+    timerInterval = null;
+    timerDisplay.classList.remove("running");
+    timeLeft = START_TIME;
+    updateDisplay();
+}
+
+document.getElementById("startBtn").onclick = startTimer;
+document.getElementById("pauseBtn").onclick = pauseTimer;
+document.getElementById("resetBtn").onclick = resetTimer;
+
+updateDisplay();
+
+
+// ---------------- TASKS ----------------
+
+const taskInput = document.getElementById("taskInput");
+const addTaskBtn = document.getElementById("addTaskBtn");
+const taskList = document.getElementById("taskList");
+
+let tasks = [];
+let activeTaskId = null;
+
+function formatTime(totalSeconds) {
+    const mins = Math.floor(totalSeconds / 60);
+    const secs = totalSeconds % 60;
+    return mins + "m " + secs + "s";
+}
+
+function renderTasks() {
+    taskList.innerHTML = "";
+
+    if (tasks.length === 0) {
+        const empty = document.createElement("div");
+        empty.className = "empty-state";
+        empty.textContent = "No tasks yet — add one to get started.";
+        taskList.appendChild(empty);
+        return;
+    }
+
+    tasks.forEach(task => {
+        const li = document.createElement("li");
+
+        if (task.id === activeTaskId) {
+            li.classList.add("active-task");
+        }
+
+        li.addEventListener("click", (event) => {
+            if (event.target.type === "checkbox") return;
+            if (event.target.classList.contains("delete-btn")) return;
+            activeTaskId = task.id;
+            renderTasks();
+        });
+
+        const left = document.createElement("div");
+        left.className = "task-left";
+
+        const checkbox = document.createElement("input");
+        checkbox.type = "checkbox";
+        checkbox.checked = task.completed;
+        checkbox.addEventListener("change", () => toggleTask(task.id));
+
+        const span = document.createElement("span");
+        span.className = "task-text";
+        span.textContent = task.text;
+        if (task.completed) span.classList.add("completed");
+
+        const timeLabel = document.createElement("span");
+        timeLabel.className = "time-label";
+        timeLabel.textContent = formatTime(task.timeSpent);
+
+        left.appendChild(checkbox);
+        left.appendChild(span);
+        left.appendChild(timeLabel);
+
+        const deleteBtn = document.createElement("button");
+        deleteBtn.textContent = "✕";
+        deleteBtn.className = "delete-btn";
+        deleteBtn.addEventListener("click", () => deleteTask(task.id));
+
+        li.appendChild(left);
+        li.appendChild(deleteBtn);
+
+        taskList.appendChild(li);
+    });
+}
+
+async function addTask() {
+    const text = taskInput.value.trim()
+    if (text === "") return
+
+    const response = await fetch('http://localhost:3000/tasks', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer ' + token  // ← ADD THIS LINE
+        },
+        body: JSON.stringify({ text })
+    })
+    const newTask = await response.json()
+
+    tasks.push({
+        id: newTask.id,
+        text: newTask.text,
+        completed: false,
+        timeSpent: 0
+    })
+
+    taskInput.value = ""
+    renderTasks()
+}
+
+
+async function toggleTask(id) {
+    tasks = tasks.map(task =>
+        task.id === id ? { ...task, completed: !task.completed } : task
+    )
+
+    const task = tasks.find(t => t.id === id)
+    await fetch(`http://localhost:3000/tasks/${id}`, {
+        method: 'PATCH',
+        headers: {
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer ' + token  // ← added
+        },
+        body: JSON.stringify({ completed: task.completed, time_spent: task.timeSpent })
+    })
+
+    renderTasks()
+}
+
+async function deleteTask(id) {
+    await fetch(`http://localhost:3000/tasks/${id}`, {
+        method: 'DELETE',
+        headers: { 'Authorization': 'Bearer ' + token }  // ← added
+    })
+    tasks = tasks.filter(task => task.id !== id)
+    if (activeTaskId === id) activeTaskId = null
+    renderTasks()
+}
+
+addTaskBtn.addEventListener("click", addTask);
+
+taskInput.addEventListener("keydown", function(event) {
+    if (event.key === "Enter") addTask();
+});
+
+// Load tasks from backend when page opens
+async function loadTasks() {
+    const response = await fetch('http://localhost:3000/tasks', {
+        headers: { 'Authorization': 'Bearer ' + token }
+    })
+    const data = await response.json()
+    tasks = data.map(t => ({
+        id: t.id,
+        text: t.text,
+        completed: t.completed === 1,
+        timeSpent: t.time_spent
+    }))
+    renderTasks()
+}
+
+loadTasks()
+
+</script>
+
+</body>
+</html>

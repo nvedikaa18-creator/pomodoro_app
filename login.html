@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Login</title>
+<style>
+    * { box-sizing: border-box; }
+    body {
+        font-family: 'Segoe UI', sans-serif;
+        background: #FBF4ED;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        height: 100vh;
+        margin: 0;
+    }
+    .card {
+        background: white;
+        padding: 40px;
+        border-radius: 24px;
+        box-shadow: 0 8px 24px rgba(217,119,87,0.12);
+        width: 100%;
+        max-width: 380px;
+    }
+    h2 { margin: 0 0 8px; color: #4A3F35; font-size: 24px; }
+    p { color: #B5A698; font-size: 14px; margin: 0 0 24px; }
+    input {
+        width: 100%;
+        padding: 12px 16px;
+        border: 1.5px solid #F0E4D6;
+        border-radius: 12px;
+        font-size: 14px;
+        margin-bottom: 14px;
+        outline: none;
+        font-family: inherit;
+    }
+    input:focus { border-color: #D97757; }
+    button {
+        width: 100%;
+        padding: 13px;
+        background: #D97757;
+        color: white;
+        border: none;
+        border-radius: 12px;
+        font-size: 15px;
+        font-weight: 600;
+        cursor: pointer;
+        font-family: inherit;
+    }
+    button:hover { background: #c96844; }
+    .error {
+        color: #C2604A;
+        font-size: 13px;
+        margin-bottom: 12px;
+        display: none;
+    }
+    .link {
+        text-align: center;
+        margin-top: 16px;
+        font-size: 13px;
+        color: #B5A698;
+    }
+    .link a { color: #D97757; text-decoration: none; }
+</style>
+</head>
+<body>
+
+<div class="card">
+    <h2>Welcome back</h2>
+    <p>Log in to your Pomodoro account</p>
+
+    <div class="error" id="errorMsg"></div>
+
+    <input type="email" id="email" placeholder="Email address" />
+    <input type="password" id="password" placeholder="Password" />
+    <button onclick="login()">Log in</button>
+
+    <div class="link">
+        No account? <a href="register.html">Create one</a>
+    </div>
+</div>
+
+<script>
+async function login() {
+    const email = document.getElementById('email').value.trim()
+    const password = document.getElementById('password').value.trim()
+    const errorMsg = document.getElementById('errorMsg')
+
+    errorMsg.style.display = 'none'
+
+    if (!email || !password) {
+        errorMsg.textContent = 'Please fill in all fields'
+        errorMsg.style.display = 'block'
+        return
+    }
+
+    const response = await fetch('http://localhost:3000/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password })
+    })
+
+    const data = await response.json()
+
+    if (!response.ok) {
+        errorMsg.textContent = data.error
+        errorMsg.style.display = 'block'
+        return
+    }
+
+    // Save the token — this proves who you are on every future request
+    localStorage.setItem('token', data.token)
+    localStorage.setItem('email', data.email)
+
+    // Go to the main app
+    window.location.href = 'index.html'
+}
+</script>
+
+</body>
+</html>
